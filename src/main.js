@@ -7,16 +7,14 @@ if (!window.GOOGLE_CLIENT_ID) {
 }
 
 // Import core scene classes from game.js (ES module)
-import { LoginScene, Preloader, Menu, ControlsScene, TutorialScene, ModeSelector, CharacterSelector, MapSelector, GameScene, VictoryScene, GameOver } from '../game.js';
+import { LoginScene, Preloader, Menu, ControlsScene, ModeSelector, CharacterSelector, MapSelector, GameScene, VictoryScene, GameOver } from '../game.js';
+import FirebasePlugin from './plugins/FirebasePlugin.js';
 
 // Configuración principal de Phaser
-const BASE_WIDTH = 1024;
-const BASE_HEIGHT = 768;
-
 const gameConfig = {
     type: Phaser.AUTO,
-    width: BASE_WIDTH,
-    height: BASE_HEIGHT,
+    width: window.innerWidth,
+    height: window.innerHeight,
     parent: 'phaser-example',
     physics: {
         default: 'arcade',
@@ -29,12 +27,20 @@ const gameConfig = {
         gamepad: true
     },
     scale: {
-        mode: Phaser.Scale.FIT,
-        width: BASE_WIDTH,
-        height: BASE_HEIGHT,
+        mode: Phaser.Scale.RESIZE,
         autoCenter: Phaser.Scale.CENTER_BOTH
     },
-    scene: [LoginScene, Preloader, Menu, ControlsScene, TutorialScene, ModeSelector, CharacterSelector, MapSelector, GameScene, GameOver] // <-- LoginScene ahora es la primera
+    plugins: {
+        global: [
+            {
+                key: 'FirebasePlugin',
+                plugin: FirebasePlugin,
+                start: true,
+                mapping: 'firebase'
+            }
+        ]
+    },
+    scene: [LoginScene, Preloader, Menu, ModeSelector, CharacterSelector, MapSelector, GameScene, ControlsScene, GameOver] // <-- LoginScene ahora es la primera
 };
 
 // Inicializar el juego

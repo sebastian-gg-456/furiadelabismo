@@ -2182,7 +2182,18 @@ export class Preloader extends Phaser.Scene {
         } catch (e) {
             /* ignore fallback generation errors */
         }
-        this.scene.start("Menu");
+
+        const continueToMenu = () => this.scene.start("Menu");
+        if (this.firebase && this.firebase.signInAnonymously) {
+            this.firebase
+                .signInAnonymously()
+                .catch((error) => {
+                    console.warn("Firebase anonymous sign-in failed:", error);
+                })
+                .finally(continueToMenu);
+        } else {
+            continueToMenu();
+        }
     }
 
     createAnimations() {
@@ -4740,6 +4751,55 @@ export class GameScene extends Phaser.Scene {
         this.player2Index = data.player2Index ?? 1;
         this.mode = data.mode ?? "versus";
         this.selectedMap = data.map ?? "Mapa 1";
+        this._firebaseSaved = false;
+        this._firebaseStartTime = Date.now();
+    }
+
+    async loadFirebaseGameData() {
+        if (!this.firebase || !this.firebase.loadGameData) return;
+        try {
+            const data = await this.firebase.loadGameData();
+            this._lastFirebaseData = data || null;
+            if (data) {
+                console.log("Firebase game data loaded:", data);
+            }
+        } catch (error) {
+            console.warn("Failed to load Firebase game data:", error);
+        }
+    }
+
+    persistFirebaseGameData(reason, extraData = {}) {
+        if (
+            this._firebaseSaved ||
+            !this.firebase ||
+            !this.firebase.saveGameData ||
+            !this.players
+        ) {
+            return;
+        }
+
+        const payload = {
+            reason,
+            mode: this.mode,
+            map: this.selectedMap,
+            player1Index: this.player1Index,
+            player2Index: this.player2Index,
+            player1Health: this.players[0]?.health ?? null,
+            player2Health: this.players[1]?.health ?? null,
+            player1Energy: this.players[0]?.energy ?? null,
+            player2Energy: this.players[1]?.energy ?? null,
+            sessionId: currentPlayer?.id || null,
+            username: currentPlayer?.username || null,
+            durationSeconds: Math.floor((Date.now() - this._firebaseStartTime) / 1000),
+            savedAtISO: new Date().toISOString(),
+            ...extraData,
+        };
+
+        this._firebaseSaved = true;
+        this.firebase.saveGameData(payload).catch((error) => {
+            this._firebaseSaved = false;
+            console.warn("Failed to save Firebase game data:", error);
+        });
     }
 
     // Ensure player sprite exists with a live physics body, correct depth and colliders; rebind critical overlaps
@@ -5153,6 +5213,22 @@ export class GameScene extends Phaser.Scene {
         ensureBattleMusic(this);
 
         const { width, height } = this.scale;
+
+        this.loadFirebaseGameData();
+        if (this.firebase && this.firebase.recordMatchStart) {
+            this.firebase.recordMatchStart({
+                mode: this.mode,
+                map: this.selectedMap,
+                player1Index: this.player1Index,
+                player2Index: this.player2Index,
+                username: currentPlayer?.username || null,
+                sessionId: currentPlayer?.id || null,
+            }).catch((error) => {
+                console.warn("Failed to record Firebase match start:", error);
+            });
+        }
+        this.events.once("shutdown", () => this.persistFirebaseGameData("shutdown"));
+        this.events.once("destroy", () => this.persistFirebaseGameData("destroy"));
 
         // Configurar límites del mundo: quitar el límite inferior para que puedan caer
         this.physics.world.setBounds(0, 0, width, height * 2);
@@ -6314,6 +6390,11 @@ export class GameScene extends Phaser.Scene {
                 const p0 = this.players[0];
                 if (p0 && (p0.secondHealth || 0) <= 0) {
                     this._gameOverCooldownUntil = now + 1000;
+                    this.persistFirebaseGameData("game_over", {
+                        winnerIndex: -1,
+                        winnerChar: this.player1Index || 0,
+                        cooperativeSecondaryHealth: p0.secondHealth || 0,
+                    });
                     // Limpiar barras de vida del jefe si existen
                     if (this.bossHealthBarBg) {
                         this.bossHealthBarBg.destroy();
@@ -6360,6 +6441,14 @@ export class GameScene extends Phaser.Scene {
                     const winner = 1 - loser;
                     // set cooldown 1s to avoid double-trigger
                     this._gameOverCooldownUntil = now + 1000;
+                    this.persistFirebaseGameData("game_over", {
+                        winnerIndex: winner,
+                        winnerChar:
+                            winner === 0
+                                ? this.player1Index
+                                : this.player2Index,
+                        loserIndex: loser,
+                    });
                     // launch GameOver and stop this scene
                     try {
                         this.scene.launch("GameOver", {
