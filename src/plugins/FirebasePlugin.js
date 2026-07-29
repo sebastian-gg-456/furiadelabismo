@@ -1,7 +1,6 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import {
     GithubAuthProvider,
-    GoogleAuthProvider,
     createUserWithEmailAndPassword,
     getAuth,
     onAuthStateChanged,
@@ -102,12 +101,6 @@ export default class FirebasePlugin extends Phaser.Plugins.BasePlugin {
     async ensureSignedIn() {
         if (this.user) return this.user;
         return this.signInAnonymously();
-    }
-
-    async signInWithGoogle() {
-        const provider = new GoogleAuthProvider();
-        const result = await signInWithPopup(this.auth, provider);
-        return result.user;
     }
 
     async signInWithGithub() {
