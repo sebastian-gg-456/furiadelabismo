@@ -99,6 +99,11 @@ export default class FirebasePlugin extends Phaser.Plugins.BasePlugin {
         return result.user;
     }
 
+    async ensureSignedIn() {
+        if (this.user) return this.user;
+        return this.signInAnonymously();
+    }
+
     async signInWithGoogle() {
         const provider = new GoogleAuthProvider();
         const result = await signInWithPopup(this.auth, provider);

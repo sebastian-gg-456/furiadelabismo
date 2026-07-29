@@ -765,6 +765,28 @@ export class Preloader extends Phaser.Scene {
     constructor() {
         super("Preloader");
     }
+
+    async initializeFirebaseSession() {
+        const firebasePlugin = this.plugins?.get?.("firebase") || this.sys?.plugins?.get?.("firebase");
+        if (!firebasePlugin || typeof firebasePlugin.ensureSignedIn !== "function") {
+            return null;
+        }
+
+        try {
+            const user = await firebasePlugin.ensureSignedIn();
+            await firebasePlugin.saveGameData({
+                status: "session_ready",
+                lastScene: "Preloader",
+                startedAt: new Date().toISOString(),
+            });
+            console.log("[Firebase] sesión lista para", user?.uid || "usuario");
+            return user;
+        } catch (error) {
+            console.error("[Firebase] no se pudo iniciar la sesión:", error);
+            return null;
+        }
+    }
+
     preload() {
         // Carga de assets para personajes (4 repos)
         this.load.setPath("assets/player");
@@ -1029,6 +1051,7 @@ export class Preloader extends Phaser.Scene {
         // Las cargas ya se hicieron como spritesheet para acciones multi-frame.
         // Creamos las animaciones y continuamos al menú.
         this.createAnimations();
+        this.initializeFirebaseSession().catch(() => {});
         // Animación para la piedra de Sofía (frames 0..7 en bucle)
         try {
             if (
@@ -5185,10 +5208,38 @@ export class GameScene extends Phaser.Scene {
         }
     }
 
+    async syncFirebaseGameData() {
+        const firebasePlugin = this.plugins?.get?.("firebase") || this.sys?.plugins?.get?.("firebase");
+        if (!firebasePlugin || typeof firebasePlugin.ensureSignedIn !== "function") {
+            return;
+        }
+
+        try {
+            await firebasePlugin.ensureSignedIn();
+            const existingData = await firebasePlugin.loadGameData();
+            if (existingData) {
+                console.log("[Firebase] datos cargados", existingData);
+            }
+
+            await firebasePlugin.saveGameData({
+                status: "game_started",
+                lastScene: "GameScene",
+                selectedMap: this.selectedMap,
+                mode: this.mode,
+                player1Index: this.player1Index,
+                player2Index: this.player2Index,
+                updatedAt: new Date().toISOString(),
+            });
+        } catch (error) {
+            console.error("[Firebase] no se pudo sincronizar el progreso:", error);
+        }
+    }
+
     create() {
         // Detener música de menú e iniciar música de batalla
         stopMenuMusic(this);
         ensureBattleMusic(this);
+        this.syncFirebaseGameData().catch(() => {});
 
         const { width, height } = this.scale;
 
