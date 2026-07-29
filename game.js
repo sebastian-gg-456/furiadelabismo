@@ -160,6 +160,12 @@ function translateValue(value) {
     return typeof value === 'string' ? translateText(value) : value;
 }
 
+function getUiPhrase(key, fallbackEs, fallbackEn) {
+    const phrase = getPhrase(key);
+    if (phrase && phrase !== key) return phrase;
+    return isEnglish ? (fallbackEn || fallbackEs || key) : (fallbackEs || fallbackEn || key);
+}
+
 // Patch global para prevenir errores de removeAllListeners
 if (
     typeof Phaser !== "undefined" &&
@@ -2329,11 +2335,11 @@ export class Menu extends Phaser.Scene {
             // Resolve visible labels using TraduciLa keys in Spanish.
             currentLanguage = getCurrentLanguage();
             syncLegacyLanguageFlag();
-            this.title.setText(getPhrase('La Furia del Abismo'));
-            this.playText.setText(getPhrase('Jugar'));
-            this.langText.setText(`${getPhrase('Idioma')}: ${currentLanguage.toUpperCase()}`);
-            this.controlsText.setText(getPhrase('Controles'));
-            if (this.tutorialText) this.tutorialText.setText(getPhrase('Tutorial'));
+            this.title.setText(getUiPhrase('La Furia del Abismo', 'La Furia del Abismo', 'The Fury of the Abyss'));
+            this.playText.setText(getUiPhrase('Jugar', 'Jugar', 'Play'));
+            this.langText.setText(`${getUiPhrase('Idioma', 'Idioma', 'Language')}: ${currentLanguage.toUpperCase()}`);
+            this.controlsText.setText(getUiPhrase('Controles', 'Controles', 'Controls'));
+            if (this.tutorialText) this.tutorialText.setText(getUiPhrase('Tutorial', 'Tutorial', 'Tutorial'));
         };
 
         this.cameras.main.setBackgroundColor(0x001d33);
@@ -2343,7 +2349,7 @@ export class Menu extends Phaser.Scene {
         this.title = this.add.text(
             width / 2,
             80,
-            getPhrase('La Furia del Abismo'),
+            getUiPhrase('La Furia del Abismo', 'La Furia del Abismo', 'The Fury of the Abyss'),
             {
                 font: "72px Arial",
                 color: "#ffd7a0"
@@ -2367,7 +2373,7 @@ export class Menu extends Phaser.Scene {
 
         playButton.setStrokeStyle(2, 0x8d6a44);
 
-        this.playText = this.add.text(width / 2, startY, getPhrase('Jugar'), {
+        this.playText = this.add.text(width / 2, startY, getUiPhrase('Jugar', 'Jugar', 'Play'), {
             font: "28px Arial",
             color: "#ffe6c7"
         }).setOrigin(0.5);
@@ -2386,7 +2392,7 @@ export class Menu extends Phaser.Scene {
 
         langButton.setStrokeStyle(2, 0x7a5637);
 
-        this.langText = this.add.text(width / 2, startY, `${getPhrase('Idioma')}: ${currentLanguage.toUpperCase()}`, {
+        this.langText = this.add.text(width / 2, startY, `${getUiPhrase('Idioma', 'Idioma', 'Language')}: ${currentLanguage.toUpperCase()}`, {
             font: "28px Arial",
             color: "#ffe0b3"
         }).setOrigin(0.5);
@@ -2415,7 +2421,7 @@ export class Menu extends Phaser.Scene {
 
         controlsButton.setStrokeStyle(2, 0x6b4a30);
 
-        this.controlsText = this.add.text(width / 2, startY, getPhrase('Controles'), {
+        this.controlsText = this.add.text(width / 2, startY, getUiPhrase('Controles', 'Controles', 'Controls'), {
             font: "28px Arial",
             color: "#ffe6c7"
         }).setOrigin(0.5);
@@ -2434,7 +2440,7 @@ export class Menu extends Phaser.Scene {
 
         tutorialButton.setStrokeStyle(2, 0x5a8a34);
 
-        this.tutorialText = this.add.text(width / 2, startY, getPhrase('Tutorial'), {
+        this.tutorialText = this.add.text(width / 2, startY, getUiPhrase('Tutorial', 'Tutorial', 'Tutorial'), {
             font: "28px Arial",
             color: "#c8ffb0"
         }).setOrigin(0.5);
@@ -2619,7 +2625,7 @@ export class ControlsScene extends Phaser.Scene {
         this.add.text(
             titleCenterX,
             60,
-            isEnglish ? "CONTROLS" : "CONTROLES",
+            getUiPhrase('Controles', 'Controles', 'Controls'),
             {
                 font: "38px Arial",
                 color: titleColor
@@ -2668,26 +2674,22 @@ export class ControlsScene extends Phaser.Scene {
         // -------------------------
 
         this.panels.basic = createPanel(
-            isEnglish ? "Basic controls" : "Controles básicos",
+            getUiPhrase('Basic controls', 'Controles básicos', 'Basic controls'),
             [
-                isEnglish ? "Move: left stick (horizontal)" : "Mover: palanca izquierda (horizontal)",
-                isEnglish ? "Jump: push left stick up"       : "Saltar: empujar palanca izquierda hacia arriba",
-                isEnglish ? "Punch: X button"               : "Golpe: botón X",
-                isEnglish ? "Block / charge: A button"      : "Bloquear / cargar: botón A",
-                isEnglish ? "Shoot: B button"               : "Disparar: botón B"
+                getUiPhrase('Move: left stick (horizontal)', 'Mover: palanca izquierda (horizontal)', 'Move: left stick (horizontal)'),
+                getUiPhrase('Jump: push left stick up', 'Saltar: empujar palanca izquierda hacia arriba', 'Jump: push left stick up'),
+                getUiPhrase('Punch: X button', 'Golpe: botón X', 'Punch: X button'),
+                getUiPhrase('Block / charge: A button', 'Bloquear / cargar: botón A', 'Block / charge: A button'),
+                getUiPhrase('Shoot: B button', 'Disparar: botón B', 'Shoot: B button')
             ]
         );
 
         this.panels.modes = createPanel(
-            isEnglish ? "Game modes" : "Modos de juego",
+            getUiPhrase('Game modes', 'Modos de juego', 'Game modes'),
             [
-                isEnglish
-                    ? "Versus: both players will face each other in a direct battle. The winner will be the one who manages to reduce the opponent’s life to zero. Who will prove to be the strongest of the two?"
-                    : "Versus: ambos jugadores se enfrentarán entre sí en un combate directo. Ganará quien logre bajar la vida del rival hasta cero. ¿Quién demostrará ser el más fuerte de los dos?",
+                getUiPhrase('Versus: both players will face each other in a direct battle. The winner will be the one who manages to reduce the opponent’s life to zero. Who will prove to be the strongest of the two?', 'Versus: ambos jugadores se enfrentarán entre sí en un combate directo. Ganará quien logre bajar la vida del rival hasta cero. ¿Quién demostrará ser el más fuerte de los dos?', 'Versus: both players will face each other in a direct battle. The winner will be the one who manages to reduce the opponent’s life to zero. Who will prove to be the strongest of the two?'),
 
-                isEnglish
-                    ? "Cooperative: both players will merge into a single being and control the same body. One player will aim, shoot and deflect projectiles, while the other will move the body and attack enemies physically. The goal is to survive waves and defeat the final boss. Will you be able to achieve it together?"
-                    : "Cooperativo: los jugadores se fusionarán en un solo ser y controlarán un mismo cuerpo. Uno apuntará, disparará y desviará proyectiles, mientras el otro moverá el cuerpo y golpeará físicamente a los enemigos. El objetivo es superar oleadas hasta vencer al jefe final. ¿Serán capaces de lograrlo juntos?"
+                getUiPhrase('Cooperative: both players will merge into a single being and control the same body. One player will aim, shoot and deflect projectiles, while the other will move the body and attack enemies physically. The goal is to survive waves and defeat the final boss. Will you be able to achieve it together?', 'Cooperativo: los jugadores se fusionarán en un solo ser y controlarán un mismo cuerpo. Uno apuntará, disparará y desviará proyectiles, mientras el otro moverá el cuerpo y golpeará físicamente a los enemigos. El objetivo es superar oleadas hasta vencer al jefe final. ¿Serán capaces de lograrlo juntos?', 'Cooperative: both players will merge into a single being and control the same body. One player will aim, shoot and deflect projectiles, while the other will move the body and attack enemies physically. The goal is to survive waves and defeat the final boss. Will you be able to achieve it together?')
             ]
         );
 
@@ -2986,14 +2988,14 @@ export class TutorialScene extends Phaser.Scene {
         this.physics.add.existing(this._groundRect, true);
 
         // ── TÍTULO de la escena ──
-        this.add.text(width / 2, 92, "TUTORIAL", {
+        this.add.text(width / 2, 92, getUiPhrase('Tutorial', 'TUTORIAL', 'TUTORIAL'), {
             font: "bold 34px Arial", color: "#ffd7a0", stroke: "#000", strokeThickness: 4
         }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(100);
 
         // ── Pasos del tutorial ──
         this._steps = [
             {
-                title: "① MOVIMIENTO",
+                title: getUiPhrase('MOVIMIENTO', '① MOVIMIENTO', '① MOVEMENT'),
                 lines: [
                     "Cada personaje puede moverse independientemente.",
                     "",
@@ -3008,7 +3010,7 @@ export class TutorialScene extends Phaser.Scene {
                 ],
             },
             {
-                title: "② ATAQUE NORMAL",
+                title: getUiPhrase('ATAQUE NORMAL', '② ATAQUE NORMAL', '② NORMAL ATTACK'),
                 lines: [
                     "El golpe normal es el ataque básico de cada personaje.",
                     "",
@@ -3026,7 +3028,7 @@ export class TutorialScene extends Phaser.Scene {
                 ],
             },
             {
-                title: "③ DISPARO",
+                title: getUiPhrase('DISPARO', '③ DISPARO', '③ SHOOT'),
                 lines: [
                     "  Jugador 1:  B   (teclado)   |   Botón B del mando",
                     "  Jugador 2:  P   (teclado)   |   Botón B del mando",
@@ -3047,7 +3049,7 @@ export class TutorialScene extends Phaser.Scene {
                 ],
             },
             {
-                title: "④ BLOQUEAR Y CARGAR ENERGÍA",
+                title: getUiPhrase('BLOQUEAR Y CARGAR ENERGÍA', '④ BLOQUEAR Y CARGAR ENERGÍA', '④ BLOCK AND CHARGE ENERGY'),
                 lines: [
                     "  Jugador 1:  C   (teclado)   |   Botón A del mando",
                     "  Jugador 2:  L   (teclado)   |   Botón A del mando",
@@ -3068,7 +3070,7 @@ export class TutorialScene extends Phaser.Scene {
                 ],
             },
             {
-                title: "⑤ HABILIDADES ESPECIALES (combos)",
+                title: getUiPhrase('HABILIDADES ESPECIALES (combos)', '⑤ HABILIDADES ESPECIALES (combos)', '⑤ SPECIAL ABILITIES (combos)'),
                 lines: [
                     "Todos los personajes tienen 3 habilidades que se activan con",
                     "secuencias de dirección + Golpe (en menos de 1 segundo cada paso).",
@@ -3095,7 +3097,7 @@ export class TutorialScene extends Phaser.Scene {
                 ],
             },
             {
-                title: "⑥ CONSEJOS FINALES",
+                title: getUiPhrase('CONSEJOS FINALES', '⑥ CONSEJOS FINALES', '⑥ FINAL TIPS'),
                 lines: [
                     "  • La barra ROJA es tu vida — si llega a 0, perdés.",
                     "  • La barra AZUL es tu energía — necesaria para los especiales.",
@@ -3149,7 +3151,7 @@ export class TutorialScene extends Phaser.Scene {
         const objBoxW = Math.min(width - 30, 760);
         this.add.rectangle(width / 2, objBoxY, objBoxW, 64, 0x000000, 0.72)
             .setDepth(59).setScrollFactor(0);
-        this.add.text((width - objBoxW) / 2 + 14, objBoxY - 20, "OBJETIVO:", {
+        this.add.text((width - objBoxW) / 2 + 14, objBoxY - 20, getUiPhrase('OBJETIVO:', 'OBJETIVO:', 'OBJECTIVE:'), {
             font: "bold 13px Arial", color: "#ffc36a"
         }).setDepth(60).setScrollFactor(0);
         this._hudObj = this.add.text(width / 2, objBoxY + 2, "", {
@@ -3172,7 +3174,7 @@ export class TutorialScene extends Phaser.Scene {
         // ── Botón VOLVER ──
         const backBtn = this.add.rectangle(width - 52, 24, 86, 34, 0x2f1b12, 0.95)
             .setStrokeStyle(2, 0x8d6a44).setInteractive({ useHandCursor: true }).setDepth(61);
-        this.add.text(width - 52, 24, "VOLVER", { font: "15px Arial", color: "#ffe6c7" })
+        this.add.text(width - 52, 24, getUiPhrase('VOLVER', 'VOLVER', 'BACK'), { font: "15px Arial", color: "#ffe6c7" })
             .setOrigin(0.5).setDepth(62);
         backBtn.on("pointerdown", () => this.scene.start("Menu"));
         this.input.keyboard.on("keydown-ESC", () => this.scene.start("Menu"));
