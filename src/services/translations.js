@@ -13,6 +13,27 @@ function normalizeLanguage(lang) {
   return lang.trim().toLowerCase() || ES;
 }
 
+function normalizeKey(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u2000-\u206f\u2e00-\u2e7f\u3000-\u303f¡¿!?,.;:()[\]{}<>"'`´~^|\\/\-]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+function findTranslation(words, key) {
+  if (!Array.isArray(words)) return null;
+
+  const exact = words.find((item) => item.key === key);
+  if (exact && exact.translate) return exact.translate;
+
+  const normalizedKey = normalizeKey(key);
+  const normalized = words.find((item) => normalizeKey(item.key) === normalizedKey);
+  return normalized && normalized.translate ? normalized.translate : null;
+}
+
 function readCachedTranslations() {
   try {
     const locals = localStorage.getItem(TRANSLATIONS_STORAGE_KEY);
@@ -62,7 +83,8 @@ export async function getTranslations(lang, callback) {
 
   try {
     const response = await fetch(
-      `https://traducila.vercel.app/api/translations/${PROJECT_ID}/${language}`
+      `https://traducila.vercel.app/api/translations/${PROJECT_ID}/${language}`,
+      { cache: "no-store" }
     );
 
     if (!response.ok) {
@@ -94,34 +116,13 @@ export function getPhrase(key) {
     translations = readCachedTranslations();
   }
 
-  let phrase = key;
-
   const keys = translations?.data?.words;
-
-  if (keys && Array.isArray(keys)) {
-    const translation = keys.find((item) => item.key === key);
-
-    if (translation && translation.translate) {
-      phrase = translation.translate;
-    }
-  }
-
-  return phrase;
+  const phrase = findTranslation(keys, key);
+  return phrase || key;
 }
 
 export function translateText(text) {
   if (text === null || text === undefined) return "";
 
-  const source = String(text);
-  const exact = getPhrase(source);
-  if (exact !== source) return exact;
-
-  return source
-    .split(/(\s+|[^\p{L}\p{N}ÁÉÍÓÚáéíóúÑñüÜ]+)/u)
-    .map((part) => {
-      if (!part || /^\s+$/.test(part)) return part;
-      if (/^[^\p{L}\p{N}ÁÉÍÓÚáéíóúÑñüÜ]+$/u.test(part)) return part;
-      return getPhrase(part);
-    })
-    .join("");
+  return getPhrase(String(text));
 }
