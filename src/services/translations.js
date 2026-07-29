@@ -59,3 +59,20 @@ export function getPhrase(key) {
 
   return phrase;
 }
+
+export function translateText(text) {
+  if (text === null || text === undefined) return "";
+
+  const source = String(text);
+  const exact = getPhrase(source);
+  if (exact !== source) return exact;
+
+  return source
+    .split(/(\s+|[^\p{L}\p{N}ÁÉÍÓÚáéíóúÑñüÜ]+)/u)
+    .map((part) => {
+      if (!part || /^\s+$/.test(part)) return part;
+      if (/^[^\p{L}\p{N}ÁÉÍÓÚáéíóúÑñüÜ]+$/u.test(part)) return part;
+      return getPhrase(part);
+    })
+    .join("");
+}
