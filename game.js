@@ -431,58 +431,48 @@ export class LoginScene extends Phaser.Scene {
             })
             .setOrigin(0.5);
 
-        // Intentar iniciar sesión con Google (si está configurado). Si no, mostrar mensaje de error.
-        const clientId = window.GOOGLE_CLIENT_ID && window.GOOGLE_CLIENT_ID !== 'REPLACE_WITH_CLIENT_ID' ? window.GOOGLE_CLIENT_ID : null;
+        const createSessionAndStart = (name) => {
+            const base = typeof name === "string" ? name.trim() : "";
+            const username = base || `Jugador${Math.floor(Math.random() * 10000)}`;
+            const session = SessionManager.createSession(username);
+            currentPlayer = session;
+            this.scene.start("Preloader");
+        };
 
-        // Reutilizar el contenedor global si existe (from index.html) para evitar duplicados
-        let googleContainer = document.getElementById('google-signin-button');
-        if (!googleContainer) {
-            googleContainer = document.createElement('div');
-            googleContainer.id = 'google-signin-button';
-            document.body.appendChild(googleContainer);
-        }
-        googleContainer.style.cssText = `position:absolute; left: ${width / 2 - 110}px; top: 300px; width: 220px; z-index: 100; text-align:center;`;
+        this.add
+            .text(width / 2, 250, "Sin Google: crea un nombre y empieza a jugar", {
+                font: "18px Arial",
+                fill: "#ffffff",
+            })
+            .setOrigin(0.5);
 
-        if (clientId && window.google && google.accounts && google.accounts.id) {
-            try {
-                google.accounts.id.initialize({
-                    client_id: clientId,
-                    callback: (resp) => {
-                        try {
-                            const credential = resp && resp.credential;
-                            if (!credential) throw new Error('No credential');
-                            const payload = JSON.parse(atob(credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
-                            const username = payload.name || payload.email || ('Jugador' + Math.floor(Math.random() * 10000));
-                            const session = SessionManager.createSession(username);
-                            currentPlayer = session;
-                            // limpiar
-                            if (googleContainer && googleContainer.parentNode) googleContainer.parentNode.removeChild(googleContainer);
-                            // avanzar a Preloader
-                            this.scene.start('Preloader');
-                        } catch (e) {
-                            console.warn('Google sign-in parsing failed', e);
-                        }
-                    }
-                });
-                google.accounts.id.renderButton(googleContainer, { theme: 'outline', size: 'large' });
-                try { google.accounts.id.prompt(); } catch (e) {}
-                this.add.text(width / 2, 240, 'Inicia sesión con tu cuenta de Google', { font: '18px Arial', fill: '#ffffff' }).setOrigin(0.5);
-            } catch (e) {
-                console.warn('Google Identity init failed', e);
-            }
-        } else {
-            // Requerimos inicio de sesión solo con Google. Si no está configurado, informar al usuario.
-            if (googleContainer && googleContainer.parentNode) googleContainer.parentNode.removeChild(googleContainer);
+        const createBtn = this.add
+            .text(width / 2, 320, "Crear con nombre", {
+                font: "bold 20px Arial",
+                fill: "#ffffff",
+                backgroundColor: "#0066ff",
+                padding: { x: 20, y: 10 },
+            })
+            .setOrigin(0.5)
+            .setInteractive({ useHandCursor: true });
 
-            this.add.text(width / 2, 220, 'Google Sign-In requerido', { font: 'bold 22px Arial', fill: '#ff4444' }).setOrigin(0.5);
-            const originText = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'TU_ORIGEN_AQUI';
-            this.add.text(width / 2, 280, 'GOOGLE_CLIENT_ID no está configurado o la librería no está disponible.', { font: '16px Arial', fill: '#ffffff', align: 'center', wordWrap: { width: 540 } }).setOrigin(0.5);
-            this.add.text(width / 2, 320, `Autoriza este origen en Google Cloud Console: ${originText}`, { font: '14px Arial', fill: '#00ffcc', align: 'center', wordWrap: { width: 540 } }).setOrigin(0.5);
+        createBtn.on("pointerdown", () => {
+            const name = window.prompt("Ingresa tu nombre", "Jugador");
+            if (name === null) return;
+            createSessionAndStart(name);
+        });
 
-            const retry = this.add.text(width / 2, 360, 'Reintentar', { font: 'bold 18px Arial', fill: '#ffffff', backgroundColor: '#0066ff', padding: { x: 20, y: 10 } }).setOrigin(0.5).setInteractive().on('pointerdown', () => { try { location.reload(); } catch (e) { window.location.href = window.location.href; } });
+        const guestBtn = this.add
+            .text(width / 2, 390, "Jugar como invitado", {
+                font: "bold 18px Arial",
+                fill: "#00ffcc",
+            })
+            .setOrigin(0.5)
+            .setInteractive({ useHandCursor: true });
 
-            this.add.text(width / 2, 420, 'Configura GOOGLE_CLIENT_ID en `index.html` o en las variables de entorno de Vercel y autoriza el origen en Google Cloud Console.', { font: '12px Arial', fill: '#00ffff', align: 'center', wordWrap: { width: 540 } }).setOrigin(0.5);
-        }
+        guestBtn.on("pointerdown", () => {
+            createSessionAndStart("");
+        });
     }
 }
 
