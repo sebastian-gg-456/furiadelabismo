@@ -757,8 +757,14 @@ export class Preloader extends Phaser.Scene {
     }
 
     async initializeFirebaseSession() {
-        const firebasePlugin = this.plugins?.get?.("firebase") || this.sys?.plugins?.get?.("firebase");
+        const firebasePlugin =
+            this.firebase ||
+            this.plugins?.get?.("FirebasePlugin") ||
+            this.plugins?.get?.("firebase") ||
+            this.sys?.plugins?.get?.("FirebasePlugin") ||
+            this.sys?.plugins?.get?.("firebase");
         if (!firebasePlugin || typeof firebasePlugin.ensureSignedIn !== "function") {
+            console.warn("[Firebase] plugin no disponible en Preloader");
             return null;
         }
 
@@ -5199,8 +5205,14 @@ export class GameScene extends Phaser.Scene {
     }
 
     async syncFirebaseGameData() {
-        const firebasePlugin = this.plugins?.get?.("firebase") || this.sys?.plugins?.get?.("firebase");
+        const firebasePlugin =
+            this.firebase ||
+            this.plugins?.get?.("FirebasePlugin") ||
+            this.plugins?.get?.("firebase") ||
+            this.sys?.plugins?.get?.("FirebasePlugin") ||
+            this.sys?.plugins?.get?.("firebase");
         if (!firebasePlugin || typeof firebasePlugin.ensureSignedIn !== "function") {
+            console.warn("[Firebase] plugin no disponible en GameScene");
             return;
         }
 
@@ -5237,7 +5249,12 @@ export class GameScene extends Phaser.Scene {
         // En flush normal evitamos escribir cantidades muy chicas para reducir ruido.
         if (!force && pending < 3) return;
 
-        const firebasePlugin = this.plugins?.get?.("firebase") || this.sys?.plugins?.get?.("firebase");
+        const firebasePlugin =
+            this.firebase ||
+            this.plugins?.get?.("FirebasePlugin") ||
+            this.plugins?.get?.("firebase") ||
+            this.sys?.plugins?.get?.("FirebasePlugin") ||
+            this.sys?.plugins?.get?.("firebase");
         if (!firebasePlugin || typeof firebasePlugin.incrementButtonPressCount !== "function") {
             return;
         }
