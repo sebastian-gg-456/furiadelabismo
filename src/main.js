@@ -8,6 +8,7 @@ if (!window.GOOGLE_CLIENT_ID) {
 
 // Import core scene classes from game.js (ES module)
 import { LoginScene, Preloader, Menu, ControlsScene, ModeSelector, CharacterSelector, MapSelector, GameScene, VictoryScene, GameOver } from '../game.js';
+// FIREBASE Y TRADUCILA: buscar aquí la integración principal.
 import FirebasePlugin from './plugins/FirebasePlugin.js';
 
 // Configuración principal de Phaser
@@ -33,6 +34,7 @@ const gameConfig = {
     plugins: {
         global: [
             {
+                // Firebase queda activo desde el arranque del juego.
                 key: 'FirebasePlugin',
                 plugin: FirebasePlugin,
                 start: true,

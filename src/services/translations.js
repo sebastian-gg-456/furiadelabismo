@@ -1,5 +1,6 @@
 import { DE, EN, ES, PT } from "../enums/languages.js";
 
+// Traducila: cliente central para cargar y resolver frases del juego.
 const PROJECT_ID = "55c0d661-e336-4afb-82f9-fbe78381e1ab";
 const LANGUAGE_STORAGE_KEY = "gameLanguage";
 const TRANSLATIONS_STORAGE_KEY = "translations";
@@ -91,6 +92,7 @@ export async function getTranslations(lang, callback) {
       throw new Error(`Traducila responded with status ${response.status}`);
     }
 
+    // FIREBASE Y TRADUCILA: aquí llega el JSON esperado con data.words, key y translate.
     const data = await response.json();
 
     if (!data || typeof data !== "object") {
@@ -116,6 +118,7 @@ export function getPhrase(key) {
     translations = readCachedTranslations();
   }
 
+  // FIREBASE Y TRADUCILA: de aquí sale la búsqueda dentro de data.words.
   const keys = translations?.data?.words;
   const phrase = findTranslation(keys, key);
   return phrase || key;

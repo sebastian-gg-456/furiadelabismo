@@ -24,6 +24,7 @@ import {
     setDoc,
 } from "firebase/firestore";
 
+// Firebase: autenticación, perfiles y guardado de progreso.
 const firebaseConfig = {
     apiKey: "AIzaSyBJp04PGtCSxFauOWJIRua0HHwNIgfYGxg",
     authDomain: "furiadelabismo.firebaseapp.com",

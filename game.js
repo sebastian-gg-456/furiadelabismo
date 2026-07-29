@@ -160,6 +160,7 @@ function translateValue(value) {
     return typeof value === 'string' ? translateText(value) : value;
 }
 
+// FIREBASE Y TRADUCILA: aquí se resuelven las frases visibles del juego.
 function getUiPhrase(key, fallbackEs, fallbackEn) {
     const phrase = getPhrase(key);
     if (phrase && phrase !== key) return phrase;
@@ -2332,7 +2333,7 @@ export class Menu extends Phaser.Scene {
         syncLegacyLanguageFlag();
 
         this.updateTexts = () => {
-            // Resolve visible labels using TraduciLa keys in Spanish.
+            // FIREBASE Y TRADUCILA: refresco de textos visibles del menú.
             currentLanguage = getCurrentLanguage();
             syncLegacyLanguageFlag();
             this.title.setText(getUiPhrase('La Furia del Abismo', 'La Furia del Abismo', 'The Fury of the Abyss'));
