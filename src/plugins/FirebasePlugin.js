@@ -170,6 +170,40 @@ export default class FirebasePlugin extends Phaser.Plugins.BasePlugin {
         return { id: matchRef.id, ...eventPayload };
     }
 
+    async incrementButtonPressCount(count = 1, metadata = {}) {
+        if (!this.user) {
+            throw new Error("No authenticated user to increment button count");
+        }
+
+        const step = Number.isFinite(Number(count)) ? Math.max(1, Number(count)) : 1;
+        const statsDoc = doc(this.db, "users", this.user.uid, "stats", "global");
+        await setDoc(
+            statsDoc,
+            {
+                uid: this.user.uid,
+                buttonPressCount: increment(step),
+                lastButtonPressAt: serverTimestamp(),
+                lastButtonPressScene: metadata.scene || null,
+                lastButtonPressSource: metadata.source || null,
+            },
+            { merge: true },
+        );
+
+        const userGameDoc = doc(this.db, "users", this.user.uid, "gameData", "latest");
+        await setDoc(
+            userGameDoc,
+            {
+                uid: this.user.uid,
+                buttonPressCount: increment(step),
+                lastInputAt: serverTimestamp(),
+                lastInputScene: metadata.scene || null,
+            },
+            { merge: true },
+        );
+
+        return { count: step };
+    }
+
     async addHighScore({ name, score }) {
         if (!this.user) {
             throw new Error("No authenticated user to add high score");

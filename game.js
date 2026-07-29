@@ -5225,11 +5225,81 @@ export class GameScene extends Phaser.Scene {
         }
     }
 
+    queueFirebaseButtonPress(source = "unknown") {
+        this._firebasePressDelta = (this._firebasePressDelta || 0) + 1;
+        this._firebaseLastSource = source;
+    }
+
+    async flushFirebaseButtonPresses(force = false) {
+        const pending = this._firebasePressDelta || 0;
+        if (!pending) return;
+
+        // En flush normal evitamos escribir cantidades muy chicas para reducir ruido.
+        if (!force && pending < 3) return;
+
+        const firebasePlugin = this.plugins?.get?.("firebase") || this.sys?.plugins?.get?.("firebase");
+        if (!firebasePlugin || typeof firebasePlugin.incrementButtonPressCount !== "function") {
+            return;
+        }
+
+        this._firebasePressDelta = 0;
+        try {
+            await firebasePlugin.ensureSignedIn();
+            await firebasePlugin.incrementButtonPressCount(pending, {
+                scene: "GameScene",
+                source: this._firebaseLastSource || "mixed",
+            });
+        } catch (error) {
+            this._firebasePressDelta = (this._firebasePressDelta || 0) + pending;
+            console.warn("[Firebase] no se pudo guardar contador de botones:", error);
+        }
+    }
+
+    setupFirebaseButtonTracking() {
+        if (this._firebaseTrackingReady) return;
+        this._firebaseTrackingReady = true;
+        this._firebasePressDelta = 0;
+        this._firebaseLastSource = "startup";
+
+        this._onAnyKeyDown = () => {
+            this.queueFirebaseButtonPress("keyboard");
+        };
+        this._onAnyPointerDown = () => {
+            this.queueFirebaseButtonPress("pointer");
+        };
+
+        this.input?.keyboard?.on("keydown", this._onAnyKeyDown);
+        this.input?.on("pointerdown", this._onAnyPointerDown);
+
+        this._firebaseFlushTimer = this.time.addEvent({
+            delay: 4000,
+            loop: true,
+            callback: () => {
+                this.flushFirebaseButtonPresses(false).catch(() => {});
+            },
+        });
+
+        const cleanup = () => {
+            this.input?.keyboard?.off("keydown", this._onAnyKeyDown);
+            this.input?.off("pointerdown", this._onAnyPointerDown);
+            if (this._firebaseFlushTimer) {
+                this._firebaseFlushTimer.remove(false);
+                this._firebaseFlushTimer = null;
+            }
+            this.flushFirebaseButtonPresses(true).catch(() => {});
+            this._firebaseTrackingReady = false;
+        };
+
+        this.events.once("shutdown", cleanup);
+        this.events.once("destroy", cleanup);
+    }
+
     create() {
         // Detener música de menú e iniciar música de batalla
         stopMenuMusic(this);
         ensureBattleMusic(this);
         this.syncFirebaseGameData().catch(() => {});
+        this.setupFirebaseButtonTracking();
 
         const { width, height } = this.scale;
 
